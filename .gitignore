@@ -1,0 +1,15 @@
+# Local TLS certificates (never commit private keys)
+nginx/certs/*.key
+nginx/certs/*.crt
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*secret*
+*token*
+
+# Temporary files
+*.log
+.DS_Store
+Thumbs.db

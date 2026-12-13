@@ -1,0 +1,69 @@
+# Mini-projet 3 BIS : Intégration des SI (Nginx, MongoDB, Jenkins, GitHub)
+# Le réseau bis_network est créé à part (scripts/00-setup.sh) : tous les conteneurs en font partie.
+name: bis
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"          # interrogation depuis le localhost uniquement
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo/restaurants.json:/seed/restaurants.json:ro
+      - ./mongo/init-import.sh:/docker-entrypoint-initdb.d/init-import.sh:ro
+    networks: [bis_network]
+
+  jenkins:
+    build: ./jenkins
+    image: isg/jenkins-docker:1.0
+    container_name: jenkins
+    restart: unless-stopped
+    user: root                            # nécessaire pour utiliser /var/run/docker.sock
+    ports:
+      - "127.0.0.1:8080:8080"
+    expose:
+      - "8080"
+      - "50000"
+    volumes:
+      - jenkins_conf:/var/jenkins_home    # volume 1 : configuration (jobs, plugins, credentials)
+      - jenkins_data:/var/jenkins_data    # volume 2 : fichiers de données
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [bis_network]
+
+  nginx1:
+    image: nginx:1.27-alpine
+    container_name: nginx1
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    networks: [bis_network]
+
+  nginx2:
+    image: nginx:1.27-alpine
+    container_name: nginx2
+    restart: unless-stopped
+    ports:
+      - "8081:80"                         # évite le conflit avec nginx1 (80/443 déjà pris)
+      - "8443:443"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    networks: [bis_network]
+
+networks:
+  bis_network:
+    external: true
+    name: bis_network
+
+volumes:
+  mongo_data:
+  jenkins_conf:
+  jenkins_data:

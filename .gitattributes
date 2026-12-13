@@ -1,0 +1,5 @@
+# Les scripts exécutés DANS les conteneurs Linux doivent rester en LF (Git sous Windows convertit en CRLF sinon => "bad interpreter")
+*.sh     text eol=lf
+Jenkinsfile text eol=lf
+*.conf   text eol=lf
+*.js     text eol=lf

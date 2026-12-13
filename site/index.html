@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurants - ISG Tunis</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --txt:#1f2430; --acc:#1f6feb; --mut:#6b7280; --bd:#e5e7eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1b1f2a; --txt:#e6e8ee; --acc:#58a6ff; --mut:#9aa3b2; --bd:#2a3140; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:24px 20px 8px; max-width:1100px; margin:auto; }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  .sub { color:var(--mut); margin:0; }
+  .bar { max-width:1100px; margin:16px auto; padding:0 20px; display:flex; gap:10px; flex-wrap:wrap; }
+  input, select { padding:10px 12px; border:1px solid var(--bd); border-radius:8px; background:var(--card); color:var(--txt); font-size:1rem; }
+  input { flex:1; min-width:200px; }
+  .wrap { max-width:1100px; margin:auto; padding:0 20px 40px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--bd); font-size:.95rem; }
+  th { background:var(--acc); color:#fff; }
+  .g { display:inline-block; min-width:24px; text-align:center; padding:2px 8px; border-radius:999px; font-weight:600; background:var(--bd); }
+  .A { background:#2da44e; color:#fff; } .B { background:#d4a72c; color:#fff; } .C { background:#cf222e; color:#fff; }
+  #count { color:var(--mut); max-width:1100px; margin:0 auto 8px; padding:0 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Collection <em>restaurants</em></h1>
+  <p class="sub">Données issues de MongoDB (base <code>bisdb</code>), servies par Nginx</p>
+<p class="sub">Version 2 — Déploiement automatique avec Jenkins</p>
+</header>
+<div class="bar">
+  <input id="q" placeholder="Rechercher un nom, une cuisine, une rue...">
+  <select id="boro"><option value="">Tous les quartiers</option></select>
+</div>
+<div id="count"></div>
+<div class="wrap">
+  <table>
+    <thead><tr><th>Nom</th><th>Quartier</th><th>Cuisine</th><th>Adresse</th><th>Dernière note</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<script>
+let data = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function render() {
+  const q = $("q").value.toLowerCase(), b = $("boro").value;
+  const list = data.filter(r =>
+    (!b || r.borough === b) &&
+    (!q || [r.name, r.cuisine, r.address?.street].join(" ").toLowerCase().includes(q)));
+  $("count").textContent = list.length + " restaurant(s) trouvé(s) sur " + data.length + " (200 premiers affichés)";
+  $("rows").innerHTML = list.slice(0, 200).map(r => {
+    const g = r.grades?.[0]?.grade ?? "-";
+    const a = r.address || {};
+    return `<tr><td>${esc(r.name)}</td><td>${esc(r.borough)}</td><td>${esc(r.cuisine)}</td>
+      <td>${esc(a.building)} ${esc(a.street)} ${esc(a.zipcode)}</td>
+      <td><span class="g ${esc(g)}">${esc(g)}</span></td></tr>`;
+  }).join("");
+}
+
+fetch("data/restaurants.json")
+  .then(r => r.json())
+  .then(d => {
+    data = d;
+    [...new Set(d.map(r => r.borough))].sort().forEach(b => $("boro").add(new Option(b, b)));
+    render();
+  })
+  .catch(e => { $("count").textContent = "Erreur de chargement : " + e; });
+
+$("q").addEventListener("input", render);
+$("boro").addEventListener("change", render);
+</script>
+</body>
+</html>
